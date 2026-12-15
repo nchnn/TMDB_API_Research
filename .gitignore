@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.venv/
+venv/
+__pycache__/
+.dart_tool/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
