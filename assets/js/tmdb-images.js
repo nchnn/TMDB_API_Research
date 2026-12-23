@@ -445,7 +445,7 @@ function updateApiStatusBadge() {
 function showKeyRequiredStatus() {
   showStatus(
     "API Key Required",
-    'No API key is bundled with this site. Click "Configure API Key" and paste your own TMDB v3 API key to search titles and fetch images.',
+    'No API key is configured. Click "Configure API Key" and paste a TMDB v3 API key to search titles and fetch images.',
     false
   );
 }

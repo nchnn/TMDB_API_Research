@@ -93,7 +93,7 @@ class TMDBExplorer {
       <div id="key-modal-overlay" class="modal-overlay">
         <div class="modal-card">
           <h3 class="modal-title">Configure TMDB API Key</h3>
-          <p class="modal-desc">No API key is bundled with this site. Paste your own 32-character TMDB v3 API key to switch every page to Live API mode. Without a key, pages stay in offline Simulated Mode using bundled sample fixtures. Your key is stored only in this browser's localStorage and is never transmitted anywhere else.</p>
+          <p class="modal-desc">A default TMDB v3 API key is preloaded so every page works in Live API mode out of the box. Paste your own 32-character key to override it, or clear it to fall back to offline simulated mode using bundled sample fixtures. Your override is stored only in this browser's localStorage and is never transmitted anywhere else.</p>
           <div class="input-group">
             <label class="input-label" for="modal-key-input">TMDB API Key (v3 auth)</label>
             <input type="password" id="modal-key-input" class="input-field" placeholder="Paste your 32-character key..." />
