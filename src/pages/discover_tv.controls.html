@@ -1,0 +1,21 @@
+<div class="control-row">
+  <div class="input-group">
+    <label class="input-label" for="sort-by">Sort By</label>
+    <select id="sort-by" class="select-field">
+      <option value="popularity.desc">Popularity Descending</option>
+      <option value="vote_average.desc">Rating Descending</option>
+      <option value="first_air_date.desc">First Air Date Descending</option>
+    </select>
+  </div>
+  <div class="input-group">
+    <label class="input-label" for="with-genres">Genres (e.g. 10765 for Sci-Fi/Fantasy)</label>
+    <input type="text" id="with-genres" class="input-field" value="10765" />
+  </div>
+  <button id="btn-fetch" class="btn-primary">Discover TV</button>
+</div>
+<div class="quick-samples">
+  <span>Presets:</span>
+  <span class="sample-chip" data-sort="popularity.desc" data-genres="10765">Sci-Fi & Fantasy</span>
+  <span class="sample-chip" data-sort="vote_average.desc" data-genres="18">Top Dramas</span>
+  <span class="sample-chip" data-sort="popularity.desc" data-genres="16">Animation</span>
+</div>

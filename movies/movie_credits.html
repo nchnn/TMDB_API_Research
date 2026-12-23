@@ -15,7 +15,7 @@
       </div>
       <div class="nav-actions">
         <span id="api-status-badge" class="badge badge-mock">
-          <span class="badge-dot"></span> Simulated Mode
+          <span class="badge-dot"></span> Simulated Mode (Mock)
         </span>
         <button class="btn-secondary open-key-modal">Configure API Key</button>
         <a href="../index.html" class="btn-secondary">Overview Index</a>
@@ -32,11 +32,10 @@
     </header>
 
     <div class="control-card">
-      
       <div class="control-row">
         <div class="input-group">
-          <label class="input-label" for="movie-id">Movie ID</label>
-          <input type="number" id="movie-id" class="input-field" value="550" placeholder="e.g. 550" />
+          <label class="input-label" for="movie-id">Movie Title or TMDB ID</label>
+          <input type="text" id="movie-id" class="input-field" value="Fight Club" placeholder="Search movie title (e.g. Fight Club) or enter TMDB ID" />
         </div>
         <div class="input-group">
           <label class="input-label" for="language">Language</label>
@@ -46,12 +45,11 @@
       </div>
       <div class="quick-samples">
         <span>Quick Samples:</span>
-        <span class="sample-chip" data-id="550">Fight Club</span>
-        <span class="sample-chip" data-id="27205">Inception</span>
-        <span class="sample-chip" data-id="155">The Dark Knight</span>
-        <span class="sample-chip" data-id="299534">Avengers: Endgame</span>
+        <span class="sample-chip" data-title="Fight Club">Fight Club</span>
+        <span class="sample-chip" data-title="Inception">Inception</span>
+        <span class="sample-chip" data-title="The Dark Knight">The Dark Knight</span>
+        <span class="sample-chip" data-title="Avengers: Endgame">Avengers: Endgame</span>
       </div>
-
     </div>
 
     <div class="view-tabs">
@@ -72,86 +70,8 @@
     <div id="pane-schema" class="view-pane"></div>
   </div>
 
-  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/tmdb-config.js"></script>
   <script src="../assets/js/explorer-core.js"></script>
-  <script>
-
-    const explorer = new TMDBExplorer({
-      endpoint: '/movie/550/credits',
-      mockKey: 'movie_credits',
-      onRenderVisual: (data, container) => {
-        const cast = data.cast || [];
-        const crew = data.crew || [];
-
-        let castCards = cast.slice(0, 18).map(c => {
-          const profile = c.profile_path ? `${TMDB_IMAGE_BASE}w185${c.profile_path}` : 'https://placehold.co/185x278/1a1f2e/9ba6be?text=No+Photo';
-          return `
-            <div class="media-card">
-              <img src="${profile}" class="card-thumb" alt="${c.name}" />
-              <div class="card-body">
-                <div class="card-title">${c.name}</div>
-                <div class="card-sub">
-                  <span>${c.character || 'Role unspecified'}</span>
-                </div>
-                <div class="card-sub" style="font-size: 11px; color: var(--text-dim);">
-                  <span>Order: ${c.order}</span>
-                  <span>Pop: ${c.popularity ? c.popularity.toFixed(1) : '0'}</span>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        let crewRows = crew.slice(0, 25).map(cr => `
-          <tr>
-            <td><strong>${cr.name}</strong></td>
-            <td><span class="genre-tag">${cr.department}</span></td>
-            <td>${cr.job}</td>
-            <td style="color: var(--text-dim);">${cr.popularity ? cr.popularity.toFixed(1) : '-'}</td>
-          </tr>
-        `).join('');
-
-        container.innerHTML = `
-          <div class="section-title">
-            <span>Top Cast (${cast.length} total)</span>
-          </div>
-          <div class="card-grid">${castCards}</div>
-
-          <div class="section-title" style="margin-top: 36px;">
-            <span>Key Crew Members (${crew.length} total)</span>
-          </div>
-          <div class="schema-table-container">
-            <table class="schema-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Department</th>
-                  <th>Job Title</th>
-                  <th>Popularity</th>
-                </tr>
-              </thead>
-              <tbody>${crewRows}</tbody>
-            </table>
-          </div>
-        `;
-      }
-    });
-
-    document.getElementById('btn-fetch').addEventListener('click', () => {
-      const id = document.getElementById('movie-id').value.trim() || '550';
-      const lang = document.getElementById('language').value.trim() || 'en-US';
-      explorer.execute(`/movie/${id}/credits`, { language: lang });
-    });
-
-    document.querySelectorAll('.sample-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        document.getElementById('movie-id').value = chip.dataset.id;
-        document.getElementById('btn-fetch').click();
-      });
-    });
-
-    explorer.execute();
-
-  </script>
+  <script src="../assets/js/pages/movie_credits.js"></script>
 </body>
 </html>

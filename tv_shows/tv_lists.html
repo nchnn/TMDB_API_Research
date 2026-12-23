@@ -15,7 +15,7 @@
       </div>
       <div class="nav-actions">
         <span id="api-status-badge" class="badge badge-mock">
-          <span class="badge-dot"></span> Simulated Mode
+          <span class="badge-dot"></span> Simulated Mode (Mock)
         </span>
         <button class="btn-secondary open-key-modal">Configure API Key</button>
         <a href="../index.html" class="btn-secondary">Overview Index</a>
@@ -32,7 +32,6 @@
     </header>
 
     <div class="control-card">
-      
       <div class="control-row">
         <div class="input-group">
           <label class="input-label" for="tv-list-type">TV List Type</label>
@@ -49,7 +48,6 @@
         </div>
         <button id="btn-fetch" class="btn-primary">Query List</button>
       </div>
-
     </div>
 
     <div class="view-tabs">
@@ -70,54 +68,8 @@
     <div id="pane-schema" class="view-pane"></div>
   </div>
 
-  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/tmdb-config.js"></script>
   <script src="../assets/js/explorer-core.js"></script>
-  <script>
-
-    const explorer = new TMDBExplorer({
-      endpoint: '/tv/airing_today',
-      mockKey: 'tv_airing_today',
-      defaultParams: { page: 1 },
-      onRenderVisual: (data, container) => {
-        const results = data.results || [];
-        let cards = results.map(t => {
-          const poster = t.poster_path ? `${TMDB_IMAGE_BASE}w342${t.poster_path}` : 'https://placehold.co/342x513/1a1f2e/9ba6be?text=No+Poster';
-          return `
-            <div class="media-card">
-              <img src="${poster}" class="card-thumb" alt="${t.name}" />
-              <div class="card-body">
-                <div class="card-title" title="${t.name}">${t.name}</div>
-                <div class="card-sub">
-                  <span>${(t.first_air_date || '').slice(0, 4)}</span>
-                  <span class="card-rating">★ ${t.vote_average ? t.vote_average.toFixed(1) : 'NR'}</span>
-                </div>
-                <div class="card-sub" style="font-size: 11px; color: var(--text-dim);">
-                  <span>Votes: ${t.vote_count}</span>
-                  <span>Pop: ${t.popularity ? t.popularity.toFixed(0) : 0}</span>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        container.innerHTML = `
-          <div class="section-title">
-            <span>TV Shows (Page ${data.page || 1} of ${data.total_pages || 1} - ${data.total_results || 0} total)</span>
-          </div>
-          <div class="card-grid">${cards}</div>
-        `;
-      }
-    });
-
-    document.getElementById('btn-fetch').addEventListener('click', () => {
-      const type = document.getElementById('tv-list-type').value;
-      const page = document.getElementById('tv-page').value || '1';
-      explorer.mockKey = `tv_${type}`;
-      explorer.execute(`/tv/${type}`, { page });
-    });
-
-    explorer.execute();
-
-  </script>
+  <script src="../assets/js/pages/tv_lists.js"></script>
 </body>
 </html>

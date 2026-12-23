@@ -1,10 +1,41 @@
 /**
  * TMDB API Research - Shared Explorer Core
- * Provides auth handling, live API fetcher, mock data fallback,
+ * Provides auth handling, live API fetcher, on-demand mock fixture loader,
  * interactive JSON tree viewer, and dynamic schema analyzer.
  */
 
-const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/';
+const TMDB_CONFIG_FALLBACK = {
+  apiBase: 'https://api.themoviedb.org/3',
+  imageBase: 'https://image.tmdb.org/t/p',
+  defaultApiKey: ''
+};
+
+function getTmdbConfig() {
+  return window.TMDB_CONFIG || TMDB_CONFIG_FALLBACK;
+}
+
+const TMDB_IMAGE_BASE = `${getTmdbConfig().imageBase}/`;
+
+/**
+ * Base URL of the per-endpoint mock fixtures in assets/mock/.
+ * Derived from this script's own URL so it works from nested pages and file://.
+ */
+const TMDB_MOCK_BASE = (() => {
+  const config = window.TMDB_CONFIG;
+  if (config && typeof config.mockBase === 'string' && config.mockBase) {
+    return config.mockBase.endsWith('/') ? config.mockBase : `${config.mockBase}/`;
+  }
+  const script = document.currentScript || document.querySelector('script[src*="explorer-core.js"]');
+  if (script && script.src) {
+    try {
+      return new URL('../mock/', script.src).href;
+    } catch (e) { /* fall through to relative default */ }
+  }
+  return 'assets/mock/';
+})();
+
+// One promise per fixture key so each fixture script is injected at most once.
+const TMDB_MOCK_LOADERS = new Map();
 
 class TMDBExplorer {
   constructor(options = {}) {
@@ -24,14 +55,21 @@ class TMDBExplorer {
   }
 
   getApiKey() {
-    return localStorage.getItem('tmdb_api_key') || '';
+    const config = window.TMDB_CONFIG;
+    if (config && typeof config.getApiKey === 'function') {
+      return config.getApiKey();
+    }
+    const stored = localStorage.getItem('tmdb_api_key');
+    if (stored === null) return TMDB_CONFIG_FALLBACK.defaultApiKey;
+    return stored.trim();
   }
 
   setApiKey(key) {
-    if (key && key.trim()) {
-      localStorage.setItem('tmdb_api_key', key.trim());
+    const config = window.TMDB_CONFIG;
+    if (config && typeof config.setApiKey === 'function') {
+      config.setApiKey(key);
     } else {
-      localStorage.removeItem('tmdb_api_key');
+      localStorage.setItem('tmdb_api_key', key && key.trim() ? key.trim() : '');
     }
     this.updateStatusBadge();
   }
@@ -55,7 +93,7 @@ class TMDBExplorer {
       <div id="key-modal-overlay" class="modal-overlay">
         <div class="modal-card">
           <h3 class="modal-title">Configure TMDB API Key</h3>
-          <p class="modal-desc">Enter your TMDB v3 API Key to enable live requests. The key is stored locally in your browser's localStorage and never transmitted elsewhere.</p>
+          <p class="modal-desc">No API key is bundled with this site. Paste your own 32-character TMDB v3 API key to switch every page to Live API mode. Without a key, pages stay in offline Simulated Mode using bundled sample fixtures. Your key is stored only in this browser's localStorage and is never transmitted anywhere else.</p>
           <div class="input-group">
             <label class="input-label" for="modal-key-input">TMDB API Key (v3 auth)</label>
             <input type="password" id="modal-key-input" class="input-field" placeholder="Paste your 32-character key..." />
@@ -87,11 +125,19 @@ class TMDBExplorer {
       overlay.style.display = 'none';
     });
 
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveBtn.click();
+      }
+    });
+
     saveBtn.addEventListener('click', () => {
-      this.setApiKey(input.value);
+      const key = input.value.trim();
+      this.setApiKey(key);
       overlay.style.display = 'none';
-      alert('API Key updated! Live requests are now active.');
-      this.execute();
+      alert(key ? 'API Key saved. Live requests are now active.' : 'No API key entered. Staying in offline simulated mode.');
+      if (this.endpoint) this.execute();
     });
 
     clearBtn.addEventListener('click', () => {
@@ -99,11 +145,214 @@ class TMDBExplorer {
       input.value = '';
       overlay.style.display = 'none';
       alert('API Key removed. Switched to offline simulated mode.');
-      this.execute();
+      if (this.endpoint) this.execute();
+    });
+  }
+
+  injectTitleSearchModal() {
+    if (document.getElementById('title-search-overlay')) return;
+
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="title-search-overlay" class="modal-overlay">
+        <div class="modal-card title-search-card">
+          <h3 class="modal-title" id="title-search-heading">Select a Title</h3>
+          <p class="modal-desc" id="title-search-desc"></p>
+          <div class="title-search-body" id="title-search-body"></div>
+          <div class="modal-actions">
+            <button type="button" id="title-search-cancel-btn" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const overlay = document.getElementById('title-search-overlay');
+    const cancelBtn = document.getElementById('title-search-cancel-btn');
+    cancelBtn.addEventListener('click', () => this.hideTitleSearchModal());
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) this.hideTitleSearchModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overlay.style.display === 'flex') {
+        this.hideTitleSearchModal();
+      }
+    });
+  }
+
+  showTitleSearchModal(heading, desc, bodyHtml) {
+    this.injectTitleSearchModal();
+    document.getElementById('title-search-heading').textContent = heading;
+    document.getElementById('title-search-desc').textContent = desc;
+    document.getElementById('title-search-body').innerHTML = bodyHtml;
+    document.getElementById('title-search-overlay').style.display = 'flex';
+  }
+
+  hideTitleSearchModal() {
+    const overlay = document.getElementById('title-search-overlay');
+    if (!overlay) return;
+    overlay.style.display = 'none';
+    const body = document.getElementById('title-search-body');
+    if (body) body.innerHTML = '';
+  }
+
+  /**
+   * Resolve a user input (numeric TMDB ID or a title/name) into a TMDB ID.
+   * - Numeric values are used directly as IDs (offline mock fallback included).
+   * - Text values are searched through the matching TMDB /search endpoint.
+   * - A single match resolves immediately; multiple matches open a picker modal.
+   */
+  async resolveId(type, rawValue, onResolved) {
+    const raw = String(rawValue || '').trim();
+    if (!raw) {
+      if (typeof onResolved === 'function') onResolved('');
+      return;
+    }
+
+    if (/^\d+$/.test(raw)) {
+      if (typeof onResolved === 'function') onResolved(parseInt(raw, 10));
+      return;
+    }
+
+    const labels = { movie: 'movies', tv: 'TV shows', person: 'people', collection: 'collections' };
+    const mediaLabel = labels[type] || 'titles';
+    const apiKey = this.getApiKey();
+
+    if (!apiKey) {
+      this.showTitleSearchModal(
+        'API Key Required',
+        `Add a TMDB API key (Configure API Key) to search ${mediaLabel} by name, or enter a numeric TMDB ID.`,
+        '<div class="state-message" style="padding: 24px;">No API key is configured. You can still use numeric TMDB IDs in offline mock mode.</div>'
+      );
+      return;
+    }
+
+    this.showTitleSearchModal(
+      'Searching TMDB...',
+      `Looking up "${raw}" in ${mediaLabel}...`,
+      '<div class="state-message" style="padding: 24px;"><div class="spinner"></div><p>Fetching search results...</p></div>'
+    );
+
+    try {
+      const config = getTmdbConfig();
+      const adultParam = type === 'collection' ? '' : '&include_adult=false';
+      const url = `${config.apiBase}/search/${encodeURIComponent(type)}?api_key=${encodeURIComponent(apiKey)}&query=${encodeURIComponent(raw)}${adultParam}&page=1`;
+      const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) {
+        throw new Error(`TMDB search returned HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const results = Array.isArray(data.results) ? data.results : [];
+
+      if (results.length === 0) {
+        this.showTitleSearchModal(
+          'No Results Found',
+          `No ${mediaLabel} matched "${raw}".`,
+          '<div class="state-message" style="padding: 24px;">Try a different title, or enter a numeric TMDB ID directly.</div>'
+        );
+        return;
+      }
+
+      if (results.length === 1) {
+        this.hideTitleSearchModal();
+        if (typeof onResolved === 'function') onResolved(results[0].id);
+        return;
+      }
+
+      this.renderTitleSearchResults(type, raw, results, onResolved);
+    } catch (err) {
+      this.showTitleSearchModal(
+        'Search Failed',
+        `Could not search TMDB for "${raw}".`,
+        `<div class="state-message" style="padding: 24px; color: var(--danger); border-color: var(--danger);">${this.escapeHtml(err.message || 'Unknown network error')}</div>`
+      );
+    }
+  }
+
+  renderTitleSearchResults(type, query, results, onResolved) {
+    const labels = { movie: 'movies', tv: 'TV shows', person: 'people', collection: 'collections' };
+    const mediaLabel = labels[type] || 'titles';
+
+    this.showTitleSearchModal(
+      `${results.length} ${mediaLabel} found`,
+      `Select the correct result for "${query}" or refine your search.`,
+      '<div class="title-search-list" id="title-search-list"></div>'
+    );
+
+    const list = document.getElementById('title-search-list');
+
+    results.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'title-search-item';
+
+      const imagePath = item.poster_path || item.profile_path;
+      if (imagePath) {
+        const img = document.createElement('img');
+        img.className = 'title-search-thumb';
+        img.src = `${TMDB_IMAGE_BASE}w92${imagePath}`;
+        img.alt = item.title || item.name || 'Poster';
+        img.loading = 'lazy';
+        btn.appendChild(img);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'title-search-thumb title-search-thumb-placeholder';
+        placeholder.textContent = 'No image';
+        btn.appendChild(placeholder);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'title-search-info';
+
+      const name = document.createElement('div');
+      name.className = 'title-search-name';
+      name.textContent = item.title || item.name || item.original_title || item.original_name || 'Untitled';
+
+      const metaParts = [];
+      const date = item.release_date || item.first_air_date || '';
+      if (date) metaParts.push(date.slice(0, 4));
+      if (type === 'person' && item.known_for_department) metaParts.push(item.known_for_department);
+      if (type === 'movie' || type === 'tv') metaParts.push(type === 'movie' ? 'Movie' : 'TV Show');
+      if (typeof item.vote_average === 'number' && item.vote_average > 0) {
+        metaParts.push(`★ ${item.vote_average.toFixed(1)}`);
+      }
+      if (type === 'collection' && item.id) metaParts.push(`Collection ID ${item.id}`);
+
+      const meta = document.createElement('div');
+      meta.className = 'title-search-meta';
+      meta.textContent = metaParts.join(' · ') || `TMDB ID ${item.id}`;
+
+      let overviewText = item.overview || '';
+      if (type === 'person') {
+        const knownFor = (item.known_for || []).map(k => k.title || k.name).filter(Boolean);
+        if (knownFor.length) overviewText = `Known for: ${knownFor.join(', ')}`;
+      }
+
+      const overview = document.createElement('div');
+      overview.className = 'title-search-overview';
+      overview.textContent = overviewText || 'No overview available.';
+
+      info.append(name, meta, overview);
+      btn.appendChild(info);
+      btn.addEventListener('click', () => {
+        this.hideTitleSearchModal();
+        if (typeof onResolved === 'function') onResolved(item.id);
+      });
+      list.appendChild(btn);
     });
   }
 
   bindEvents() {
+    // Press Enter inside any control input to trigger the page's query button
+    document.querySelectorAll('.control-card input').forEach(input => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const fetchBtn = document.getElementById('btn-fetch');
+          if (fetchBtn) fetchBtn.click();
+        }
+      });
+    });
+
     // Tab switching
     document.querySelectorAll('.view-tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -149,6 +398,29 @@ class TMDBExplorer {
     }
   }
 
+  /**
+   * Lazily load a single mock fixture script (assets/mock/<key>.js).
+   * Resolves with the fixture object, or null when unavailable.
+   */
+  loadMock(mockKey) {
+    if (!mockKey || !/^[a-z0-9_]+$/.test(mockKey)) return Promise.resolve(null);
+    if (window.TMDB_MOCK_DATA && window.TMDB_MOCK_DATA[mockKey]) {
+      return Promise.resolve(window.TMDB_MOCK_DATA[mockKey]);
+    }
+    if (!TMDB_MOCK_LOADERS.has(mockKey)) {
+      const promise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = `${TMDB_MOCK_BASE}${mockKey}.js`;
+        script.async = true;
+        script.onload = () => resolve((window.TMDB_MOCK_DATA && window.TMDB_MOCK_DATA[mockKey]) || null);
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+      });
+      TMDB_MOCK_LOADERS.set(mockKey, promise);
+    }
+    return TMDB_MOCK_LOADERS.get(mockKey);
+  }
+
   async execute(customEndpoint = null, customParams = {}) {
     const endpoint = customEndpoint || this.endpoint;
     const params = { ...this.defaultParams, ...customParams };
@@ -169,7 +441,7 @@ class TMDBExplorer {
       const queryStr = Object.entries(params)
         .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
         .join('&');
-      const url = `https://api.themoviedb.org/3${endpoint}${queryStr ? '?' + queryStr : ''}`;
+      const url = `${getTmdbConfig().apiBase}${endpoint}${queryStr ? '?' + queryStr : ''}`;
 
       try {
         const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
@@ -191,11 +463,11 @@ class TMDBExplorer {
           `;
         }
         // Fallback to mock data
-        data = (window.TMDB_MOCK_DATA && window.TMDB_MOCK_DATA[this.mockKey]) ? window.TMDB_MOCK_DATA[this.mockKey] : null;
+        data = await this.loadMock(this.mockKey);
       }
     } else {
       // Offline mock data
-      data = (window.TMDB_MOCK_DATA && window.TMDB_MOCK_DATA[this.mockKey]) ? window.TMDB_MOCK_DATA[this.mockKey] : null;
+      data = await this.loadMock(this.mockKey);
     }
 
     if (!data) {

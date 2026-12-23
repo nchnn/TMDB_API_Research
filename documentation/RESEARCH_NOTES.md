@@ -1,6 +1,6 @@
-# TMDB API Research Notes & Architectural Recommendations for EntertainX
+# TMDB API Research Notes & Architectural Recommendations
 
-Synthesis of API behavior, efficiency patterns, edge cases, and design recommendations for the EntertainX desktop client.
+Synthesis of API behavior, efficiency patterns, edge cases, and design recommendations for a standalone TMDB API explorer.
 
 ---
 
@@ -11,15 +11,15 @@ Synthesis of API behavior, efficiency patterns, edge cases, and design recommend
 - **Solution:** TMDB supports `append_to_response`. A single request:
   `GET /movie/{id}?api_key=KEY&append_to_response=credits,videos,images,release_dates,keywords,external_ids,watch/providers`
   delivers the complete screen dataset in one compact payload.
-- **Impact for EntertainX:** Reduces network latency by over 80% on page navigation and avoids Qt thread pool exhaustion.
+- **Impact:** Reduces network latency by over 80% on page navigation and avoids unnecessary parallel requests.
 
 ### 1.2 TV Aggregate Credits vs Basic Credits
 - **Observation:** Calling `GET /tv/{id}/credits` often only reflects the original or first season's billing order. Long-running series (e.g. *Game of Thrones*) have complex multi-year cast rotations.
 - **Recommendation:** Always use `GET /tv/{id}/aggregate_credits`. This endpoint returns a `total_episode_count` for each actor and an array of `roles` capturing character title changes across seasons.
 
 ### 1.3 Image CDN Performance and Resolution Strategy
-- **Trap:** Loading `original` image files into Qt `QPixmap` or QML cards causes severe UI stutter, memory leaks, and excessive bandwidth consumption.
-- **Resolution Matrix for EntertainX:**
+- **Trap:** Loading `original` image files into card grids causes slow rendering, excessive bandwidth consumption, and memory pressure.
+- **Resolution Matrix:**
   - Card Grids (Posters): `w342` (optimal balance of sharpness on Retina/4K displays and memory footprint: ~40KB per image).
   - Hero Backdrops: `w1280` (smooth gradient blend without pixelation).
   - Cast Avatars: `w185` (circular or rounded-rect badges).
@@ -27,7 +27,7 @@ Synthesis of API behavior, efficiency patterns, edge cases, and design recommend
 
 ### 1.4 Rate Limiting & Concurrency
 - **Status:** TMDB historically enforced a strict 40 requests per 10 seconds limit. While that hard limit was replaced with adaptive capacity-based throttling, bursts exceeding 50 concurrent calls can return `HTTP 429 Too Many Requests`.
-- **Implementation Rule:** In `api/movies.py`, wrap all network requests in an exponential backoff decorator respecting the `Retry-After` header.
+- **Implementation Rule:** Wrap shared TMDB fetch requests in a retry helper with exponential backoff that respects the `Retry-After` header.
 
 ### 1.5 OTT Watch Providers (JustWatch Integration)
 - The `/watch/providers` sub-resource provides localized streaming platforms (Netflix, HBO Max, Disney+, Apple TV).
@@ -47,24 +47,24 @@ Synthesis of API behavior, efficiency patterns, edge cases, and design recommend
 
 ---
 
-## 3. Recommended SQLite Caching Layer for EntertainX
+## 3. Recommended Client-Side Caching Layer
 
-To maintain a zero-lag desktop experience and conform to offline-first principles:
+To keep the explorer responsive and minimize redundant API calls:
 
 1. **Taxonomy Cache (30-day TTL):**
-   - Store `/genre/movie/list`, `/genre/tv/list`, and `/configuration` in SQLite tables. These datasets change infrequently.
+   - Cache `/genre/movie/list`, `/genre/tv/list`, and `/configuration` in `localStorage` or `IndexedDB`. These datasets change infrequently.
 2. **Media Details Cache (24-hour TTL):**
    - Cache full JSON payloads from `/movie/{id}` and `/tv/{id}` keyed by media ID and language.
 3. **Image Cache:**
-   - Store downloaded poster and backdrop bytes in `$LOCALAPPDATA/EntertainX/cache/images/` using MD5 hash filenames. Verify file existence before issuing HTTP GET requests.
+   - Rely on browser HTTP caching and lazy loading for poster/backdrop reuse. Avoid loading `original` assets in grids.
 
 ---
 
-## 4. EntertainX UI Integration Checklist
+## 4. UI Integration Checklist
 
-- [ ] Implement `TMDBClient` in `api/movies.py` with `append_to_response` support.
-- [ ] Implement `QThread` / `QRunnable` worker with `QThreadPool` for all API calls.
-- [ ] Build reusable `MediaCard` widget utilizing `w342` posters and vote badges.
-- [ ] Build `HeroBanner` component with progressive image loading (low-res placeholder to `w1280`).
-- [ ] Add JustWatch attribution pill to the watch providers panel.
-- [ ] Implement graceful offline fallback with cached SQLite data.
+- [ ] Support `append_to_response` on detail queries.
+- [ ] Allow title/name search with numeric TMDB ID fallback on all ID-based pages.
+- [ ] Build reusable media cards utilizing `w342` posters and vote badges.
+- [ ] Build a hero banner with progressive image loading (low-res placeholder to `w1280`).
+- [ ] Add JustWatch attribution when rendering watch providers.
+- [ ] Implement graceful offline fallback with cached/mock data.

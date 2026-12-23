@@ -1,0 +1,20 @@
+<div class="control-row">
+  <div class="input-group">
+    <label class="input-label" for="tv-id">TV Show Title or TMDB ID</label>
+    <input type="text" id="tv-id" class="input-field" value="Game of Thrones" placeholder="Search TV show title (e.g. Game of Thrones) or enter TMDB ID" />
+  </div>
+  <div class="input-group">
+    <label class="input-label" for="credit-mode">Credit Type</label>
+    <select id="credit-mode" class="select-field">
+      <option value="aggregate_credits">Aggregate Credits (Full Series Episode Counts)</option>
+      <option value="credits">Standard Cast & Crew</option>
+    </select>
+  </div>
+  <button id="btn-fetch" class="btn-primary">Query Credits</button>
+</div>
+<div class="quick-samples">
+  <span>Quick Samples:</span>
+  <span class="sample-chip" data-title="Game of Thrones">Game of Thrones</span>
+  <span class="sample-chip" data-title="Breaking Bad">Breaking Bad</span>
+  <span class="sample-chip" data-title="Stranger Things">Stranger Things</span>
+</div>

@@ -1,0 +1,19 @@
+<div class="control-row">
+  <div class="input-group">
+    <label class="input-label" for="media-type">Media Domain</label>
+    <select id="media-type" class="select-field">
+      <option value="movie">Movies (/trending/movie/{time})</option>
+      <option value="tv">TV Shows (/trending/tv/{time})</option>
+      <option value="person">People (/trending/person/{time})</option>
+      <option value="all">All Combined (/trending/all/{time})</option>
+    </select>
+  </div>
+  <div class="input-group">
+    <label class="input-label" for="time-window">Time Window</label>
+    <select id="time-window" class="select-field">
+      <option value="day">Day (Last 24 Hours)</option>
+      <option value="week">Week (Last 7 Days)</option>
+    </select>
+  </div>
+  <button id="btn-fetch" class="btn-primary">Query Trending</button>
+</div>

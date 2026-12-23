@@ -1,0 +1,27 @@
+<div class="control-row">
+  <div class="input-group">
+    <label class="input-label" for="sort-by">Sort By</label>
+    <select id="sort-by" class="select-field">
+      <option value="popularity.desc">Popularity Descending</option>
+      <option value="vote_average.desc">Rating Descending</option>
+      <option value="primary_release_date.desc">Release Date Descending</option>
+      <option value="revenue.desc">Box Office Revenue Descending</option>
+    </select>
+  </div>
+  <div class="input-group">
+    <label class="input-label" for="with-genres">Genres (comma-separated IDs)</label>
+    <input type="text" id="with-genres" class="input-field" value="28,12" placeholder="e.g. 28 (Action), 12 (Adv)" />
+  </div>
+  <div class="input-group" style="max-width: 140px;">
+    <label class="input-label" for="vote-count-gte">Min Votes</label>
+    <input type="number" id="vote-count-gte" class="input-field" value="1000" />
+  </div>
+  <button id="btn-fetch" class="btn-primary">Discover Movies</button>
+</div>
+<div class="quick-samples">
+  <span>Presets:</span>
+  <span class="sample-chip" data-sort="popularity.desc" data-genres="28,12" data-votes="1000">Blockbuster Action</span>
+  <span class="sample-chip" data-sort="vote_average.desc" data-genres="18" data-votes="2000">Acclaimed Dramas</span>
+  <span class="sample-chip" data-sort="popularity.desc" data-genres="878" data-votes="500">Popular Sci-Fi</span>
+  <span class="sample-chip" data-sort="revenue.desc" data-genres="" data-votes="500">All-Time Box Office</span>
+</div>

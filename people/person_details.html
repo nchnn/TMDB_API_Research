@@ -15,7 +15,7 @@
       </div>
       <div class="nav-actions">
         <span id="api-status-badge" class="badge badge-mock">
-          <span class="badge-dot"></span> Simulated Mode
+          <span class="badge-dot"></span> Simulated Mode (Mock)
         </span>
         <button class="btn-secondary open-key-modal">Configure API Key</button>
         <a href="../index.html" class="btn-secondary">Overview Index</a>
@@ -32,11 +32,10 @@
     </header>
 
     <div class="control-card">
-      
       <div class="control-row">
         <div class="input-group">
-          <label class="input-label" for="person-id">Person ID</label>
-          <input type="number" id="person-id" class="input-field" value="287" placeholder="e.g. 287" />
+          <label class="input-label" for="person-id">Person Name or TMDB ID</label>
+          <input type="text" id="person-id" class="input-field" value="Brad Pitt" placeholder="Search person name (e.g. Brad Pitt) or enter TMDB ID" />
         </div>
         <div class="input-group">
           <label class="input-label" for="append-to-response">Append to Response</label>
@@ -46,13 +45,12 @@
       </div>
       <div class="quick-samples">
         <span>Quick Samples:</span>
-        <span class="sample-chip" data-id="287">Brad Pitt (287)</span>
-        <span class="sample-chip" data-id="6193">Leonardo DiCaprio (6193)</span>
-        <span class="sample-chip" data-id="1245">Scarlett Johansson (1245)</span>
-        <span class="sample-chip" data-id="525">Christopher Nolan (525)</span>
-        <span class="sample-chip" data-id="1136406">Tom Holland (1136406)</span>
+        <span class="sample-chip" data-title="Brad Pitt">Brad Pitt</span>
+        <span class="sample-chip" data-title="Leonardo DiCaprio">Leonardo DiCaprio</span>
+        <span class="sample-chip" data-title="Scarlett Johansson">Scarlett Johansson</span>
+        <span class="sample-chip" data-title="Christopher Nolan">Christopher Nolan</span>
+        <span class="sample-chip" data-title="Tom Holland">Tom Holland</span>
       </div>
-
     </div>
 
     <div class="view-tabs">
@@ -73,76 +71,8 @@
     <div id="pane-schema" class="view-pane"></div>
   </div>
 
-  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/tmdb-config.js"></script>
   <script src="../assets/js/explorer-core.js"></script>
-  <script>
-
-    const explorer = new TMDBExplorer({
-      endpoint: '/person/287',
-      mockKey: 'person_details',
-      defaultParams: {
-        append_to_response: 'movie_credits,tv_credits,combined_credits,images,external_ids'
-      },
-      onRenderVisual: (data, container) => {
-        const photoUrl = data.profile_path ? `${TMDB_IMAGE_BASE}w342${data.profile_path}` : 'https://placehold.co/342x513/1a1f2e/9ba6be?text=No+Photo';
-        const birthday = data.birthday || 'Unknown';
-        const deathday = data.deathday ? ` (Died: ${data.deathday})` : '';
-        const aliases = (data.also_known_as || []).slice(0, 3).join(', ') || 'None';
-
-        container.innerHTML = `
-          <div class="hero-banner" style="background-color: var(--bg-secondary);">
-            <div class="hero-content">
-              <img src="${photoUrl}" class="hero-poster" alt="${data.name}" style="height: 250px; width: 170px;" />
-              <div class="hero-details">
-                <h2 class="hero-title">${data.name}</h2>
-                <div class="hero-meta">
-                  <span>Known For: <strong>${data.known_for_department}</strong></span>
-                  <span>•</span>
-                  <span>Popularity: <strong style="color: #fbbf24;">${data.popularity ? data.popularity.toFixed(1) : 0}</strong></span>
-                  <span>•</span>
-                  <span>Gender: ${data.gender === 1 ? 'Female' : (data.gender === 2 ? 'Male' : 'Non-binary/Other')}</span>
-                </div>
-                <p class="hero-overview">${data.biography || 'No biography available on record.'}</p>
-                <div class="meta-grid">
-                  <div class="meta-item">
-                    <div class="meta-label">Born</div>
-                    <div class="meta-value">${birthday}${deathday}</div>
-                  </div>
-                  <div class="meta-item">
-                    <div class="meta-label">Place of Birth</div>
-                    <div class="meta-value">${data.place_of_birth || 'N/A'}</div>
-                  </div>
-                  <div class="meta-item">
-                    <div class="meta-label">Also Known As</div>
-                    <div class="meta-value" style="font-size: 12px;">${aliases}</div>
-                  </div>
-                  <div class="meta-item">
-                    <div class="meta-label">IMDB ID</div>
-                    <div class="meta-value">${data.imdb_id || 'N/A'}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-    });
-
-    document.getElementById('btn-fetch').addEventListener('click', () => {
-      const id = document.getElementById('person-id').value.trim() || '287';
-      const append = document.getElementById('append-to-response').value.trim();
-      explorer.execute(`/person/${id}`, { append_to_response: append });
-    });
-
-    document.querySelectorAll('.sample-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        document.getElementById('person-id').value = chip.dataset.id;
-        document.getElementById('btn-fetch').click();
-      });
-    });
-
-    explorer.execute();
-
-  </script>
+  <script src="../assets/js/pages/person_details.js"></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+<div class="control-row">
+  <div class="input-group">
+    <label class="input-label" for="search-query">Movie Title</label>
+    <input type="text" id="search-query" class="input-field" value="Inception" placeholder="Search movies..." />
+  </div>
+  <div class="input-group" style="max-width: 130px;">
+    <label class="input-label" for="primary-year">Release Year</label>
+    <input type="number" id="primary-year" class="input-field" placeholder="e.g. 2010" />
+  </div>
+  <div class="input-group" style="max-width: 120px;">
+    <label class="input-label" for="search-page">Page</label>
+    <input type="number" id="search-page" class="input-field" value="1" min="1" max="500" />
+  </div>
+  <button id="btn-fetch" class="btn-primary">Search Movies</button>
+</div>
+<div class="quick-samples">
+  <span>Quick Samples:</span>
+  <span class="sample-chip" data-q="Inception">Inception</span>
+  <span class="sample-chip" data-q="Interstellar">Interstellar</span>
+  <span class="sample-chip" data-q="Dune">Dune</span>
+</div>

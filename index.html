@@ -5,121 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TMDB API Research & Interactive Explorer Hub</title>
   <link rel="stylesheet" href="assets/css/explorer.css">
-  <style>
-    .hub-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 24px;
-      margin-top: 24px;
-    }
-    .hub-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .hub-card:hover {
-      border-color: var(--accent);
-      transform: translateY(-3px);
-    }
-    .hub-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-    .hub-card-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #fff;
-    }
-    .hub-card-count {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 12px;
-      background: rgba(59, 130, 246, 0.15);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.3);
-    }
-    .endpoint-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .endpoint-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      text-decoration: none;
-      color: var(--text-main);
-      transition: all 0.15s ease;
-    }
-    .endpoint-item:hover {
-      background: var(--bg-hover);
-      border-color: var(--accent);
-      color: #fff;
-      padding-left: 18px;
-    }
-    .endpoint-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .endpoint-name {
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .endpoint-path {
-      font-size: 11px;
-      color: var(--text-dim);
-      font-family: var(--code-font);
-    }
-    .stat-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin: 24px 0;
-    }
-    .stat-box {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px 22px;
-    }
-    .stat-num {
-      font-size: 28px;
-      font-weight: 800;
-      color: #fff;
-    }
-    .stat-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-top: 4px;
-    }
-  </style>
+  <link rel="stylesheet" href="assets/css/index.css">
 </head>
 <body>
   <div class="container">
     <nav class="top-nav">
       <div class="nav-brand">
         <span class="brand-badge">TMDB API HUB</span>
-        <span class="nav-title">EntertainX Research Suite</span>
+        <span class="nav-title">TMDB API Research Suite</span>
       </div>
       <div class="nav-actions">
         <span id="api-status-badge" class="badge badge-mock">
           <span class="badge-dot"></span> Simulated Mode
         </span>
         <button class="btn-secondary open-key-modal">Configure API Key</button>
+        <a href="tmdb_images.html" class="btn-secondary">Image Explorer</a>
         <a href="#docs" class="btn-secondary">Technical Docs</a>
       </div>
     </nav>
@@ -411,6 +311,26 @@
           </a>
         </div>
       </div>
+
+      <!-- 7. Media Assets -->
+      <div class="hub-card" data-category="images media">
+        <div class="hub-card-header">
+          <div>
+            <div class="hub-card-title">Media Assets Explorer</div>
+            <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Search by title, browse posters, backdrops, and logos</p>
+          </div>
+          <span class="hub-card-count">Standalone Tool</span>
+        </div>
+        <div class="endpoint-list">
+          <a href="tmdb_images.html" class="endpoint-item">
+            <div class="endpoint-meta">
+              <span class="endpoint-name">TMDB Image Explorer</span>
+              <span class="endpoint-path">Movies & TV · Images grouped by aspect ratio</span>
+            </div>
+            <span style="color: var(--accent);">→</span>
+          </a>
+        </div>
+      </div>
     </div>
 
     <!-- Documentation section -->
@@ -431,32 +351,14 @@
         </a>
         <a href="documentation/RESEARCH_NOTES.md" class="stat-box" style="text-decoration: none; display: block;">
           <div style="font-size: 16px; font-weight: 700; color: #60a5fa;">RESEARCH_NOTES.md →</div>
-          <div class="stat-label">EntertainX integration patterns, rate limits, append rules</div>
+          <div class="stat-label">Integration patterns, rate limits, append rules</div>
         </a>
       </div>
     </div>
   </div>
 
+  <script src="assets/js/tmdb-config.js"></script>
   <script src="assets/js/explorer-core.js"></script>
-  <script>
-    const explorer = new TMDBExplorer();
-
-    // Client-side instant filter
-    const filterInput = document.getElementById('filter-input');
-    filterInput.addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase().trim();
-      document.querySelectorAll('.endpoint-item').forEach(item => {
-        const text = item.textContent.toLowerCase();
-        const matches = text.includes(q);
-        item.style.display = matches ? 'flex' : 'none';
-      });
-
-      document.querySelectorAll('.hub-card').forEach(card => {
-        const visibleItems = card.querySelectorAll('.endpoint-item[style="display: flex;"]');
-        const anyVisible = visibleItems.length > 0 || !q;
-        card.style.display = anyVisible ? 'flex' : 'none';
-      });
-    });
-  </script>
+  <script src="assets/js/index.js"></script>
 </body>
 </html>

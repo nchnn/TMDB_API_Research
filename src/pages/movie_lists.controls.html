@@ -1,0 +1,20 @@
+<div class="control-row">
+  <div class="input-group">
+    <label class="input-label" for="list-type">Movie List Type</label>
+    <select id="list-type" class="select-field">
+      <option value="popular">Popular (/movie/popular)</option>
+      <option value="now_playing">Now Playing (/movie/now_playing)</option>
+      <option value="top_rated">Top Rated (/movie/top_rated)</option>
+      <option value="upcoming">Upcoming (/movie/upcoming)</option>
+    </select>
+  </div>
+  <div class="input-group" style="max-width: 120px;">
+    <label class="input-label" for="list-page">Page</label>
+    <input type="number" id="list-page" class="input-field" value="1" min="1" max="500" />
+  </div>
+  <div class="input-group" style="max-width: 140px;">
+    <label class="input-label" for="list-region">Region</label>
+    <input type="text" id="list-region" class="input-field" value="US" placeholder="e.g. US" />
+  </div>
+  <button id="btn-fetch" class="btn-primary">Query List</button>
+</div>
